@@ -3,7 +3,7 @@ export default {
   singleQuote: true,
   trailingComma: 'all',
   printWidth: 80,
-  plugins: ['prettier-plugin-organize-imports', 'prettier-plugin-tailwindcss'],
+  plugins: ['prettier-plugin-organize-imports'],
   overrides: [
     {
       files: '*.jsonc',

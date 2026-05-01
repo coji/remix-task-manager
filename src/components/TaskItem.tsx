@@ -1,9 +1,10 @@
-import { type Handle, on, ref } from 'remix/ui'
+import { css, type Handle, on, ref } from 'remix/ui'
 import { spring } from 'remix/ui/animation'
 import { Button, iconStyle as buttonIconStyle } from 'remix/ui/button'
 import { Glyph } from 'remix/ui/glyph'
 import { Menu, MenuItem, onMenuSelect } from 'remix/ui/menu'
 import * as popover from 'remix/ui/popover'
+import { theme } from 'remix/ui/theme'
 import { animations, runDeleteAnimation } from '../lib/animations'
 import { longPress } from '../lib/long-press'
 import { validateTaskTitle } from '../lib/schemas'
@@ -15,6 +16,71 @@ interface Props {
   onDelete: (id: number) => void
   onEdit: (id: number, title: string) => void
 }
+
+const rowCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.space.md,
+  paddingBlock: theme.space.sm,
+  borderBottom: `1px solid ${theme.colors.border.subtle}`,
+  outline: 'none',
+  transition: 'background-color 150ms ease',
+  '&:hover': {
+    backgroundColor: theme.surface.lvl1,
+  },
+  '&:focus': {
+    backgroundColor: theme.surface.lvl2,
+  },
+})
+
+const checkboxCss = css({
+  width: '20px',
+  height: '20px',
+  cursor: 'pointer',
+  accentColor: theme.colors.action.primary.background,
+})
+
+const editInputCss = css({
+  flex: '1 1 0',
+  padding: `${theme.space.xs} ${theme.space.md}`,
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.lg,
+  backgroundColor: theme.surface.lvl1,
+  color: theme.colors.text.primary,
+  fontSize: theme.fontSize.md,
+  outline: 'none',
+  '&:focus': {
+    borderColor: theme.colors.focus.ring,
+    boxShadow: `0 0 0 3px ${theme.colors.focus.ring}33`,
+  },
+})
+
+const titleCss = css({
+  flex: '1 1 0',
+  cursor: 'pointer',
+  fontSize: theme.fontSize.lg,
+  userSelect: 'none',
+})
+
+const titleCompletedCss = css({
+  color: theme.colors.text.muted,
+  textDecoration: 'line-through',
+})
+
+const anchorWrapCss = css({
+  display: 'inline-flex',
+})
+
+const confirmTextCss = css({
+  margin: `0 0 ${theme.space.md}`,
+  fontSize: theme.fontSize.sm,
+})
+
+const confirmActionsCss = css({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: theme.space.sm,
+})
 
 export default function TaskItem(handle: Handle<Props>) {
   let isEditing = false
@@ -80,8 +146,8 @@ export default function TaskItem(handle: Handle<Props>) {
   return ({ task, onToggle, onDelete, onEdit }: Props) => (
     <li
       tabindex={0}
-      class="border-border-soft hover:bg-surface-weak focus:bg-surface-stronger flex items-center gap-3 border-b py-2.5 transition outline-none"
       mix={[
+        rowCss,
         ref((el) => {
           rowEl = el as HTMLLIElement
         }),
@@ -91,19 +157,18 @@ export default function TaskItem(handle: Handle<Props>) {
       <input
         type="checkbox"
         checked={task.completed}
-        class="accent-accent h-5 w-5 cursor-pointer"
         style={{
           transition: spring.transition('transform', 'bouncy'),
           transform: task.completed ? 'scale(1.2)' : 'scale(1)',
         }}
-        mix={on('change', () => onToggle(task.id))}
+        mix={[checkboxCss, on('change', () => onToggle(task.id))]}
       />
       {isEditing ? (
         <input
           type="text"
           value={editValue}
-          class="border-border bg-surface-strong text-text focus:border-ring focus:shadow-ring flex-1 rounded-xl border px-3 py-1.75 text-[14px] focus:outline-none"
           mix={[
+            editInputCss,
             ref((el) => {
               inputEl = el as HTMLInputElement
             }),
@@ -130,10 +195,9 @@ export default function TaskItem(handle: Handle<Props>) {
         />
       ) : (
         <span
-          class={`flex-1 cursor-pointer text-base select-none ${
-            task.completed ? 'text-muted line-through' : ''
-          }`}
           mix={[
+            titleCss,
+            task.completed && titleCompletedCss,
             on('dblclick', () => startEdit(task.title)),
             longPress((e) => {
               e.preventDefault()
@@ -148,8 +212,8 @@ export default function TaskItem(handle: Handle<Props>) {
       {/* 外側 popover context: 削除確認用 */}
       <popover.Context>
         {/* anchor 要素 (kebab ボタン全体を包む) */}
-        <span class="inline-flex" mix={popover.anchor({ placement: 'bottom-end' })}>
-          {/* 内側 popover context: Menu 自身のドロップダウン用 (同じ context だと混線するため分離) */}
+        <span mix={[anchorWrapCss, popover.anchor({ placement: 'bottom-end' })]}>
+          {/* 内側 popover context: Menu 自身のドロップダウン用 */}
           <popover.Context>
             <Menu
               label={<Glyph mix={buttonIconStyle} name="menu" />}
@@ -182,8 +246,8 @@ export default function TaskItem(handle: Handle<Props>) {
           ]}
         >
           <div mix={popover.contentStyle}>
-            <p class="mb-3 text-sm">「{task.title}」を削除しますか？</p>
-            <div class="flex justify-end gap-2">
+            <p mix={confirmTextCss}>「{task.title}」を削除しますか？</p>
+            <div mix={confirmActionsCss}>
               <Button tone="ghost" mix={on('click', cancelDelete)}>
                 Cancel
               </Button>

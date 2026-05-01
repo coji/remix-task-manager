@@ -1,6 +1,12 @@
-import { type Handle, on, ref } from 'remix/ui'
+import { css, type Handle, on, ref } from 'remix/ui'
 import type { Task } from '../types'
 import TaskItem from './TaskItem'
+
+const listCss = css({
+  margin: '0',
+  padding: '0',
+  listStyle: 'none',
+})
 
 interface Props {
   tasks: Task[]
@@ -26,8 +32,8 @@ export default function TaskList(_handle: Handle<Props>) {
 
   return ({ tasks, onToggle, onDelete, onEdit }: Props) => (
     <ul
-      class="m-0 list-none p-0"
       mix={[
+        listCss,
         ref((el) => {
           listEl = el as HTMLUListElement
         }),

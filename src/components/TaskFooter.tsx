@@ -1,6 +1,7 @@
-import { type Handle, on } from 'remix/ui'
+import { css, type Handle, on } from 'remix/ui'
 import { Button } from 'remix/ui/button'
 import { Glyph } from 'remix/ui/glyph'
+import { theme } from 'remix/ui/theme'
 import { animations, runTween } from '../lib/animations'
 
 interface Props {
@@ -8,6 +9,16 @@ interface Props {
   hasCompleted: boolean
   onClearCompleted: () => void
 }
+
+const rowCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  marginTop: theme.space.lg,
+  paddingTop: theme.space.lg,
+  fontSize: theme.fontSize.md,
+  color: theme.colors.text.muted,
+})
 
 export default function TaskFooter(handle: Handle<Props>) {
   let displayCount = 0
@@ -27,7 +38,7 @@ export default function TaskFooter(handle: Handle<Props>) {
     }
 
     return (
-      <div class="text-muted mt-4 flex items-center justify-between pt-4 text-sm">
+      <div mix={rowCss}>
         <span>
           {displayCount} item{displayCount !== 1 ? 's' : ''} left
         </span>

@@ -1,8 +1,7 @@
-import { attrs, type Handle, on } from 'remix/ui'
+import { attrs, css, type Handle, on } from 'remix/ui'
+import { theme } from 'remix/ui/theme'
 import { layoutSpring } from '../lib/animations'
 import type { FilterType } from '../types'
-
-const buttonAttrs = attrs({ type: 'button' })
 
 interface Props {
   current: FilterType
@@ -11,31 +10,81 @@ interface Props {
 
 const FILTERS: FilterType[] = ['all', 'active', 'completed']
 
+const buttonAttrs = attrs({ type: 'button' })
+
+const containerCss = css({
+  position: 'relative',
+  display: 'flex',
+  gap: theme.space.xs,
+  marginBottom: theme.space.lg,
+  padding: theme.space.xs,
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.lg,
+  backgroundColor: theme.surface.lvl2,
+})
+
+const highlightCss = css({
+  position: 'absolute',
+  top: theme.space.xs,
+  bottom: theme.space.xs,
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.md,
+  backgroundColor: theme.surface.lvl1,
+  boxShadow: theme.shadow.sm,
+})
+
+const buttonBaseCss = css({
+  all: 'unset',
+  boxSizing: 'border-box',
+  position: 'relative',
+  zIndex: '10',
+  flex: '1 1 0',
+  padding: `${theme.space.xs} ${theme.space.md}`,
+  borderRadius: theme.radius.md,
+  fontSize: theme.fontSize.md,
+  fontWeight: theme.fontWeight.medium,
+  textAlign: 'center',
+  cursor: 'pointer',
+  transition: 'color 150ms ease',
+})
+
+const buttonActiveCss = css({
+  color: theme.colors.text.primary,
+})
+
+const buttonInactiveCss = css({
+  color: theme.colors.text.muted,
+  '&:hover': {
+    color: theme.colors.text.primary,
+  },
+})
+
 export default function TaskFilter(_handle: Handle<Props>) {
   return ({ current, onChange }: Props) => (
-    <div class="border-border bg-surface-stronger relative mb-4 flex gap-1 rounded-[11px] border p-1">
+    <div mix={containerCss}>
       {/* スライドするハイライト */}
       {FILTERS.map(
         (filter) =>
           current === filter && (
             <div
               key="highlight"
-              class="border-border bg-surface-strong shadow-pill absolute inset-y-1 rounded-lg border"
               style={{
                 width: 'calc((100% - 0.5rem) / 3)',
                 left: `calc(${FILTERS.indexOf(filter)} * (100% - 0.5rem) / 3 + 0.25rem)`,
               }}
-              mix={layoutSpring()}
+              mix={[highlightCss, layoutSpring()]}
             />
           ),
       )}
       {/* ボタン */}
       {FILTERS.map((filter) => (
         <button
-          class={`relative z-10 flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-            current === filter ? 'text-text' : 'text-muted hover:text-text'
-          }`}
-          mix={[buttonAttrs, on('click', () => onChange(filter))]}
+          mix={[
+            buttonAttrs,
+            buttonBaseCss,
+            current === filter ? buttonActiveCss : buttonInactiveCss,
+            on('click', () => onChange(filter)),
+          ]}
         >
           {filter.charAt(0).toUpperCase() + filter.slice(1)}
         </button>

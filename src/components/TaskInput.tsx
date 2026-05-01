@@ -1,13 +1,53 @@
-import { type Handle, on, ref } from 'remix/ui'
+import { css, type Handle, on, ref } from 'remix/ui'
 import { spring } from 'remix/ui/animation'
 import { Button } from 'remix/ui/button'
 import { Glyph } from 'remix/ui/glyph'
+import { theme } from 'remix/ui/theme'
 import { animations } from '../lib/animations'
 import { validateTaskTitle } from '../lib/schemas'
 
 interface Props {
   onAdd: (title: string) => void
 }
+
+const wrapperCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: theme.space.sm,
+  marginBottom: theme.space.xl,
+})
+
+const rowCss = css({
+  display: 'flex',
+  gap: theme.space.sm,
+})
+
+const inputCss = css({
+  flex: '1 1 0',
+  padding: `${theme.space.sm} ${theme.space.md}`,
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.lg,
+  backgroundColor: theme.surface.lvl1,
+  color: theme.colors.text.primary,
+  fontSize: theme.fontSize.md,
+  outline: 'none',
+  '&::placeholder': {
+    color: theme.colors.text.muted,
+    opacity: '0.7',
+  },
+  '&:focus': {
+    borderColor: theme.colors.focus.ring,
+  },
+  '&[aria-invalid="true"]': {
+    borderColor: theme.colors.action.danger.background,
+  },
+})
+
+const errorCss = css({
+  margin: '0',
+  fontSize: theme.fontSize.sm,
+  color: theme.colors.action.danger.background,
+})
 
 export default function TaskInput(handle: Handle<Props>) {
   let inputEl: HTMLInputElement | null = null
@@ -38,22 +78,24 @@ export default function TaskInput(handle: Handle<Props>) {
   }
 
   return () => (
-    <div class="mb-5 flex flex-col gap-2">
-      <div class="flex gap-2">
+    <div mix={wrapperCss}>
+      <div mix={rowCss}>
         <input
           type="text"
           placeholder="Add a new task..."
           aria-invalid={errorMessage ? true : undefined}
-          class="border-border bg-surface-strong text-text placeholder:text-placeholder focus:border-ring focus:shadow-ring flex-1 rounded-xl border px-3 py-2.25 text-[14px] focus:outline-none aria-invalid:border-red-500"
           style={{
             transition: spring.transition(
               ['transform', 'box-shadow', 'border-color'],
               'snappy',
             ),
             transform: isFocused ? 'scale(1.02)' : 'scale(1)',
-            boxShadow: isFocused ? 'var(--shadow-ring)' : '0 0 0 transparent',
+            boxShadow: isFocused
+              ? `0 0 0 3px ${theme.colors.focus.ring}33`
+              : '0 0 0 transparent',
           }}
           mix={[
+            inputCss,
             ref((el) => {
               inputEl = el as HTMLInputElement
             }),
@@ -84,8 +126,7 @@ export default function TaskInput(handle: Handle<Props>) {
       {errorMessage && (
         <p
           key="task-input-error"
-          class="text-sm text-red-500"
-          mix={animations.fadeInOut()}
+          mix={[errorCss, animations.fadeInOut()]}
         >
           {errorMessage}
         </p>

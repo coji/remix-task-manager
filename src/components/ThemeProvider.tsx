@@ -1,20 +1,24 @@
-import { addEventListeners, type Handle, type RemixNode } from 'remix/ui'
+import { addEventListeners, css, type Handle, type RemixNode } from 'remix/ui'
+import { theme } from 'remix/ui/theme'
 import { ThemeStore } from '../stores/ThemeStore'
 
 interface Props {
   children: RemixNode
 }
 
+const shellCss = css({
+  minHeight: '100vh',
+  color: theme.colors.text.primary,
+  background: 'var(--app-bg)',
+  transition: 'color 300ms ease, background-color 300ms ease',
+})
+
 export default function ThemeProvider(handle: Handle<Props, ThemeStore>) {
-  const theme = new ThemeStore()
-  handle.context.set(theme)
+  const themeStore = new ThemeStore()
+  handle.context.set(themeStore)
 
   // テーマ変更時に再レンダリング
-  addEventListeners(theme, handle.signal, { change: () => handle.update() })
+  addEventListeners(themeStore, handle.signal, { change: () => handle.update() })
 
-  return ({ children }: Props) => (
-    <div class="text-text min-h-screen bg-(image:--app-bg) transition-colors duration-300">
-      {children}
-    </div>
-  )
+  return ({ children }: Props) => <div mix={shellCss}>{children}</div>
 }

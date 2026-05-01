@@ -1,7 +1,6 @@
-import { addEventListeners, createRoot, type Handle } from 'remix/ui'
-import { RMX_01, RMX_01_GLYPHS } from 'remix/ui/theme'
+import { addEventListeners, createRoot, css, type Handle } from 'remix/ui'
+import { RMX_01, RMX_01_GLYPHS, theme } from 'remix/ui/theme'
 import './app.css'
-import { RMX_01_DARK } from './lib/theme'
 import GitHubLink from './components/GitHubLink'
 import TaskFilter from './components/TaskFilter'
 import TaskFooter from './components/TaskFooter'
@@ -9,7 +8,59 @@ import TaskInput from './components/TaskInput'
 import TaskList from './components/TaskList'
 import ThemeProvider from './components/ThemeProvider'
 import ThemeToggle from './components/ThemeToggle'
+import { RMX_01_DARK } from './lib/theme'
 import { TaskViewModel } from './stores/TaskViewModel'
+
+const containerCss = css({
+  marginInline: 'auto',
+  maxWidth: '560px',
+  paddingInline: theme.space.lg,
+  paddingTop: theme.space.xl,
+  paddingBottom: theme.space.xxl,
+})
+
+const cardCss = css({
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.xl,
+  backgroundColor: theme.surface.lvl0,
+  boxShadow: theme.shadow.lg,
+  backdropFilter: 'blur(14px)',
+})
+
+const headerCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  paddingInline: theme.space.lg,
+  paddingTop: theme.space.md,
+  paddingBottom: theme.space.sm,
+})
+
+const titleCss = css({
+  margin: '0',
+  fontSize: theme.fontSize.xl,
+  fontWeight: theme.fontWeight.semibold,
+  letterSpacing: '-0.03em',
+  color: theme.colors.text.primary,
+})
+
+const headerActionsCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.space.sm,
+})
+
+const bodyCss = css({
+  paddingInline: theme.space.lg,
+  paddingTop: theme.space.xs,
+  paddingBottom: theme.space.lg,
+})
+
+const loadingCss = css({
+  textAlign: 'center',
+  fontSize: theme.fontSize.md,
+  color: theme.colors.text.muted,
+})
 
 function App(handle: Handle) {
   const vm = new TaskViewModel()
@@ -25,20 +76,18 @@ function App(handle: Handle) {
       <RMX_01 />
       <RMX_01_DARK />
       <RMX_01_GLYPHS />
-      <div class="mx-auto max-w-140 px-4.5 pt-6 pb-9">
-        <div class="border-border bg-surface shadow-card rounded-[18px] border backdrop-blur-[14px]">
-          <div class="flex items-center justify-between px-5 pt-4 pb-2">
-            <h1 class="text-[21px] font-semibold tracking-[-0.03em]">
-              Remix Task Manager
-            </h1>
-            <div class="flex items-center gap-2">
+      <div mix={containerCss}>
+        <div mix={cardCss}>
+          <div mix={headerCss}>
+            <h1 mix={titleCss}>Remix Task Manager</h1>
+            <div mix={headerActionsCss}>
               <GitHubLink />
               <ThemeToggle />
             </div>
           </div>
-          <div class="px-5 pt-1 pb-4.5">
+          <div mix={bodyCss}>
             {vm.isLoading ? (
-              <p class="text-muted text-center text-sm">読み込み中...</p>
+              <p mix={loadingCss}>読み込み中...</p>
             ) : (
               <>
                 <TaskInput onAdd={(title) => vm.addTask(title)} />
