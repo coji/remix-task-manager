@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TaskViewModel } from "./TaskViewModel";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function makeVM(initial: Array<{ title: string; completed?: boolean }> = []) {
   const vm = new TaskViewModel();
@@ -15,6 +20,63 @@ function makeVM(initial: Array<{ title: string; completed?: boolean }> = []) {
 }
 
 describe("TaskViewModel", () => {
+  describe("load", () => {
+    it("populates tasks and clears loading on success", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({
+            tasks: [{ id: 1, title: "first", completed: false }],
+            nextId: 2,
+          }),
+        }),
+      );
+
+      const vm = new TaskViewModel();
+      let changes = 0;
+      vm.addEventListener("change", () => changes++);
+
+      await vm.load();
+
+      expect(vm.isLoading).toBe(false);
+      expect(vm.tasks.length).toBe(1);
+      expect(vm.tasks[0].title).toBe("first");
+      expect(vm.nextId).toBe(2);
+      expect(changes).toBe(1);
+    });
+
+    it("clears loading and resets state on fetch failure", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
+
+      const vm = new TaskViewModel();
+      let changes = 0;
+      vm.addEventListener("change", () => changes++);
+
+      await vm.load();
+
+      expect(vm.isLoading).toBe(false);
+      expect(vm.tasks).toEqual([]);
+      expect(vm.nextId).toBe(1);
+      expect(changes).toBe(1);
+    });
+
+    it("falls back when response is not ok", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }),
+      );
+
+      const vm = new TaskViewModel();
+      await vm.load();
+
+      expect(vm.isLoading).toBe(false);
+      expect(vm.tasks).toEqual([]);
+    });
+  });
+
   describe("addTask", () => {
     it("appends a new active task and assigns a unique id", () => {
       const vm = makeVM();
