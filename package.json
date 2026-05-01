@@ -12,6 +12,7 @@
     "format": "prettier . --check --experimental-cli",
     "format:fix": "prettier . --write --experimental-cli",
     "typecheck": "tsc --noEmit",
+    "test": "remix test",
     "validate": "run-p format lint && run-p typecheck",
     "demo:record": "npx tsx scripts/record-demo.ts"
   },

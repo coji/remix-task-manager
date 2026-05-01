@@ -1,7 +1,11 @@
 import { type Handle, on, ref } from 'remix/ui'
 import { spring } from 'remix/ui/animation'
+import { Button } from 'remix/ui/button'
+import { Glyph } from 'remix/ui/glyph'
+import { Menu, MenuItem, onMenuSelect } from 'remix/ui/menu'
+import * as popover from 'remix/ui/popover'
 import { animations, runDeleteAnimation } from '../lib/animations'
-import { longPress } from '../lib/long-press'
+import { validateTaskTitle } from '../lib/schemas'
 import type { Task } from '../types'
 
 interface Props {
@@ -17,15 +21,29 @@ export default function TaskItem(handle: Handle<Props>) {
   let inputEl: HTMLInputElement | null = null
   let rowEl: HTMLLIElement | null = null
   let isDeleting = false
+  let pendingDelete = false
 
-  const handleDelete = (id: number, onDelete: Props['onDelete']) => {
+  const runDelete = (id: number, onDelete: Props['onDelete']) => {
     if (isDeleting) return
     if (!rowEl) {
       onDelete(id)
       return
     }
     isDeleting = true
+    pendingDelete = false
+    handle.update()
     runDeleteAnimation(handle, rowEl, () => onDelete(id))
+  }
+
+  const requestDelete = () => {
+    pendingDelete = true
+    handle.update()
+  }
+
+  const cancelDelete = () => {
+    if (!pendingDelete) return
+    pendingDelete = false
+    handle.update()
   }
 
   const startEdit = (title: string) => {
@@ -44,8 +62,9 @@ export default function TaskItem(handle: Handle<Props>) {
   }
 
   const confirmEdit = (id: number, onEdit: Props['onEdit']) => {
-    if (editValue.trim()) {
-      onEdit(id, editValue.trim())
+    const result = validateTaskTitle(editValue)
+    if (result.ok) {
+      onEdit(id, result.value)
     }
     isEditing = false
     handle.update()
@@ -99,22 +118,61 @@ export default function TaskItem(handle: Handle<Props>) {
           class={`flex-1 cursor-pointer text-base select-none ${
             task.completed ? 'text-muted line-through' : ''
           }`}
-          mix={longPress((e) => {
-            e.preventDefault()
-            startEdit(task.title)
-          })}
-          title="Long press to edit"
+          mix={on('dblclick', () => startEdit(task.title))}
+          title="Double-click to edit, or use the menu"
         >
           {task.title}
         </span>
       )}
-      <button
-        type="button"
-        class="text-muted hover:border-danger-border hover:bg-danger-soft hover:text-danger cursor-pointer rounded-[9px] border border-transparent px-2 py-1 text-[13px] font-semibold transition active:translate-y-px"
-        mix={on('click', () => handleDelete(task.id, onDelete))}
-      >
-        Delete
-      </button>
+      <popover.Context>
+        <Menu
+          label={<Glyph name="menu" />}
+          menuLabel={`Actions for "${task.title}"`}
+          aria-label="Task actions"
+          mix={[
+            popover.anchor({ placement: 'bottom-end' }),
+            onMenuSelect((event) => {
+              switch (event.item.name) {
+                case 'edit':
+                  startEdit(task.title)
+                  break
+                case 'delete':
+                  requestDelete()
+                  break
+              }
+            }),
+          ]}
+        >
+          <MenuItem name="edit">Edit</MenuItem>
+          <MenuItem name="delete">Delete</MenuItem>
+        </Menu>
+
+        <div
+          mix={[
+            popover.surfaceStyle,
+            popover.surface({
+              open: pendingDelete,
+              onHide: cancelDelete,
+            }),
+          ]}
+        >
+          <div mix={popover.contentStyle}>
+            <p class="mb-3 text-sm">「{task.title}」を削除しますか？</p>
+            <div class="flex justify-end gap-2">
+              <Button tone="ghost" mix={on('click', cancelDelete)}>
+                Cancel
+              </Button>
+              <Button
+                tone="danger"
+                startIcon={<Glyph name="trash" />}
+                mix={on('click', () => runDelete(task.id, onDelete))}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      </popover.Context>
     </li>
   )
 }

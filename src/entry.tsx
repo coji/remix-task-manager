@@ -1,5 +1,7 @@
 import { addEventListeners, createRoot, type Handle } from 'remix/ui'
+import { RMX_01, RMX_01_GLYPHS } from 'remix/ui/theme'
 import './app.css'
+import { RMX_01_DARK } from './lib/theme'
 import GitHubLink from './components/GitHubLink'
 import TaskFilter from './components/TaskFilter'
 import TaskFooter from './components/TaskFooter'
@@ -20,6 +22,9 @@ function App(handle: Handle) {
 
   return () => (
     <ThemeProvider>
+      <RMX_01 />
+      <RMX_01_DARK />
+      <RMX_01_GLYPHS />
       <div class="mx-auto max-w-140 px-4.5 pt-6 pb-9">
         <div class="border-border bg-surface shadow-card rounded-[18px] border backdrop-blur-[14px]">
           <div class="flex items-center justify-between px-5 pt-4 pb-2">

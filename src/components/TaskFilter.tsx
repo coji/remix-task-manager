@@ -1,6 +1,8 @@
-import { type Handle, on } from 'remix/ui'
+import { attrs, type Handle, on } from 'remix/ui'
 import { layoutSpring } from '../lib/animations'
 import type { FilterType } from '../types'
+
+const buttonAttrs = attrs({ type: 'button' })
 
 interface Props {
   current: FilterType
@@ -30,11 +32,10 @@ export default function TaskFilter(_handle: Handle<Props>) {
       {/* ボタン */}
       {FILTERS.map((filter) => (
         <button
-          type="button"
           class={`relative z-10 flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             current === filter ? 'text-text' : 'text-muted hover:text-text'
           }`}
-          mix={on('click', () => onChange(filter))}
+          mix={[buttonAttrs, on('click', () => onChange(filter))]}
         >
           {filter.charAt(0).toUpperCase() + filter.slice(1)}
         </button>

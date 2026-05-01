@@ -1,4 +1,6 @@
 import { type Handle, on } from 'remix/ui'
+import { Button } from 'remix/ui/button'
+import { Glyph } from 'remix/ui/glyph'
 import { animations, runTween } from '../lib/animations'
 
 interface Props {
@@ -30,14 +32,14 @@ export default function TaskFooter(handle: Handle<Props>) {
           {displayCount} item{displayCount !== 1 ? 's' : ''} left
         </span>
         {hasCompleted && (
-          <button
+          <Button
             key="clear-btn"
-            type="button"
-            class="text-muted hover:border-border hover:bg-surface-soft hover:text-text cursor-pointer rounded-[9px] border border-transparent px-3 py-1.5 text-[13px] font-semibold transition active:translate-y-px"
+            tone="ghost"
+            startIcon={<Glyph name="trash" />}
             mix={[on('click', onClearCompleted), animations.fadeInOut()]}
           >
             Clear completed
-          </button>
+          </Button>
         )}
       </div>
     )
