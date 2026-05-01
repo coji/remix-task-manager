@@ -55,12 +55,94 @@ const editInputCss = css({
   },
 })
 
+const titleSlotCss = css({
+  flex: '1 1 0',
+  display: 'flex',
+  alignItems: 'center',
+  minWidth: 0,
+})
+
 const titleCss = css({
   flex: '1 1 0',
   cursor: 'pointer',
   fontSize: theme.fontSize.lg,
   userSelect: 'none',
 })
+
+interface EditFieldProps {
+  initialValue: string
+  focusOnMount: boolean
+  onCommit: (value: string) => void
+  onCancel: () => void
+}
+
+function EditField(handle: Handle<EditFieldProps>) {
+  let inputEl: HTMLInputElement | null = null
+  // 編集開始時の "ガード期間" 中は blur を無視して再フォーカス
+  const focusGuardUntil = handle.props.focusOnMount
+    ? performance.now() + 300
+    : 0
+  let currentValue = handle.props.initialValue
+
+  return () => (
+    <input
+      type="text"
+      mix={[
+        editInputCss,
+        ref((el) => {
+          inputEl = el as HTMLInputElement
+          inputEl.value = currentValue
+          inputEl.focus()
+          inputEl.select()
+        }),
+        on('input', (e) => {
+          currentValue = (e.target as HTMLInputElement).value
+        }),
+        on('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            handle.props.onCommit(currentValue)
+          } else if (e.key === 'Escape') {
+            handle.props.onCancel()
+          }
+        }),
+        on('blur', () => {
+          if (performance.now() < focusGuardUntil) {
+            requestAnimationFrame(() => inputEl?.focus())
+            return
+          }
+          handle.props.onCancel()
+        }),
+      ]}
+    />
+  )
+}
+
+interface ReadTitleProps {
+  task: Task
+  onStartEdit: () => void
+}
+
+function ReadTitle(handle: Handle<ReadTitleProps>) {
+  return () => {
+    const { task, onStartEdit } = handle.props
+    return (
+      <span
+        mix={[
+          titleCss,
+          task.completed && titleCompletedCss,
+          on('dblclick', onStartEdit),
+          longPress((e) => {
+            e.preventDefault()
+            onStartEdit()
+          }),
+        ]}
+        title="Double-click or long-press to edit, or use the menu"
+      >
+        {task.title}
+      </span>
+    )
+  }
+}
 
 const titleCompletedCss = css({
   color: theme.colors.text.muted,
@@ -84,14 +166,10 @@ const confirmActionsCss = css({
 
 export default function TaskItem(handle: Handle<Props>) {
   let isEditing = false
-  let editValue = ''
-  let inputEl: HTMLInputElement | null = null
+  let editFromMenu = false
   let rowEl: HTMLLIElement | null = null
   let isDeleting = false
   let pendingDelete = false
-  // Menu から Edit を選択した直後、Menu.closeAll() が trigger に focus を戻して
-  // 入力 input が blur されてしまう。短時間の "ガード期間" 中は blur を無視して再フォーカス。
-  let editFocusGuardUntil = 0
 
   const runDelete = (id: number, onDelete: Props['onDelete']) => {
     if (isDeleting) return
@@ -116,28 +194,22 @@ export default function TaskItem(handle: Handle<Props>) {
     handle.update()
   }
 
-  const startEdit = (title: string, fromMenu = false) => {
+  const startEdit = (fromMenu = false) => {
     isEditing = true
-    editValue = title
-    if (fromMenu) {
-      editFocusGuardUntil = performance.now() + 300
-    }
+    editFromMenu = fromMenu
     handle.update()
-    handle.queueTask(() => {
-      inputEl?.focus()
-      inputEl?.select()
-    })
   }
 
   const cancelEdit = () => {
+    if (!isEditing) return
     isEditing = false
     handle.update()
   }
 
-  const confirmEdit = (id: number, onEdit: Props['onEdit']) => {
-    const result = validateTaskTitle(editValue)
+  const confirmEdit = (value: string) => {
+    const result = validateTaskTitle(value)
     if (result.ok) {
-      onEdit(id, result.value)
+      handle.props.onEdit(handle.props.task.id, result.value)
     }
     isEditing = false
     handle.update()
@@ -163,52 +235,18 @@ export default function TaskItem(handle: Handle<Props>) {
         }}
         mix={[checkboxCss, on('change', () => onToggle(task.id))]}
       />
-      {isEditing ? (
-        <input
-          type="text"
-          value={editValue}
-          mix={[
-            editInputCss,
-            ref((el) => {
-              inputEl = el as HTMLInputElement
-            }),
-            on('input', (e) => {
-              editValue = (e.target as HTMLInputElement).value
-            }),
-            on('keydown', (e) => {
-              if (e.key === 'Enter' && !e.isComposing) {
-                confirmEdit(task.id, onEdit)
-              } else if (e.key === 'Escape') {
-                cancelEdit()
-              }
-            }),
-            on('blur', () => {
-              if (performance.now() < editFocusGuardUntil) {
-                requestAnimationFrame(() => {
-                  if (isEditing) inputEl?.focus()
-                })
-                return
-              }
-              cancelEdit()
-            }),
-          ]}
-        />
-      ) : (
-        <span
-          mix={[
-            titleCss,
-            task.completed && titleCompletedCss,
-            on('dblclick', () => startEdit(task.title)),
-            longPress((e) => {
-              e.preventDefault()
-              startEdit(task.title)
-            }),
-          ]}
-          title="Double-click or long-press to edit, or use the menu"
-        >
-          {task.title}
-        </span>
-      )}
+      <div mix={titleSlotCss}>
+        {isEditing ? (
+          <EditField
+            initialValue={task.title}
+            focusOnMount={editFromMenu}
+            onCommit={confirmEdit}
+            onCancel={cancelEdit}
+          />
+        ) : (
+          <ReadTitle task={task} onStartEdit={() => startEdit(false)} />
+        )}
+      </div>
       {/* 外側 popover context: 削除確認用 */}
       <popover.Context>
         {/* anchor 要素 (kebab ボタン全体を包む) */}
@@ -224,7 +262,7 @@ export default function TaskItem(handle: Handle<Props>) {
               mix={onMenuSelect((event) => {
                 switch (event.item.name) {
                   case 'edit':
-                    startEdit(task.title, true)
+                    startEdit(true)
                     break
                   case 'delete':
                     requestDelete()
