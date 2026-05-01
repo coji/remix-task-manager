@@ -98,7 +98,9 @@ async function main() {
         await page.waitForSelector('h1')
         await sleep(600)
         // ThemeToggle ボタンは GitHubLink の隣にある2番目のボタン
-        const themeBtn = page.locator('button').filter({ has: page.locator('span.absolute') })
+        const themeBtn = page
+          .locator('button')
+          .filter({ has: page.locator('span.absolute') })
         await themeBtn.click()
         await sleep(1000)
         await themeBtn.click()

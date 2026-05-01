@@ -1,4 +1,4 @@
-import { addEventListeners, attrs, css, type Handle, on } from 'remix/ui'
+import { addEventListeners, css, type Handle, on } from 'remix/ui'
 import { theme } from 'remix/ui/theme'
 import { animations } from '../lib/animations'
 import type { ThemeStore } from '../stores/ThemeStore'
@@ -35,15 +35,14 @@ const iconCss = css({
 export default function ThemeToggle(handle: Handle) {
   const themeStore = handle.context.get(ThemeProvider) as ThemeStore
 
-  addEventListeners(themeStore, handle.signal, { change: () => handle.update() })
+  addEventListeners(themeStore, handle.signal, {
+    change: () => handle.update(),
+  })
 
   return () => (
     <button
-      mix={[
-        attrs({ type: 'button' }),
-        buttonCss,
-        on('click', () => themeStore.toggle()),
-      ]}
+      type="button"
+      mix={[buttonCss, on('click', () => themeStore.toggle())]}
     >
       {themeStore.value === 'light' ? (
         <span key="moon" mix={[iconCss, animations.iconSwap()]}>

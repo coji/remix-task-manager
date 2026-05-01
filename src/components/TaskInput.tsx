@@ -124,10 +124,7 @@ export default function TaskInput(handle: Handle<Props>) {
         </Button>
       </div>
       {errorMessage && (
-        <p
-          key="task-input-error"
-          mix={[errorCss, animations.fadeInOut()]}
-        >
+        <p key="task-input-error" mix={[errorCss, animations.fadeInOut()]}>
           {errorMessage}
         </p>
       )}

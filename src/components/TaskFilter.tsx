@@ -1,4 +1,4 @@
-import { attrs, css, type Handle, on } from 'remix/ui'
+import { css, type Handle, on } from 'remix/ui'
 import { theme } from 'remix/ui/theme'
 import { layoutSpring } from '../lib/animations'
 import type { FilterType } from '../types'
@@ -9,8 +9,6 @@ interface Props {
 }
 
 const FILTERS: FilterType[] = ['all', 'active', 'completed']
-
-const buttonAttrs = attrs({ type: 'button' })
 
 const containerCss = css({
   position: 'relative',
@@ -79,8 +77,8 @@ export default function TaskFilter(_handle: Handle<Props>) {
       {/* ボタン */}
       {FILTERS.map((filter) => (
         <button
+          type="button"
           mix={[
-            buttonAttrs,
             buttonBaseCss,
             current === filter ? buttonActiveCss : buttonInactiveCss,
             on('click', () => onChange(filter)),

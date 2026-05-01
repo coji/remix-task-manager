@@ -75,30 +75,21 @@ describe('TaskViewModel', () => {
 
   describe('filteredTasks', () => {
     it('returns active tasks only when filter is "active"', () => {
-      const vm = makeVM([
-        { title: 'open' },
-        { title: 'done', completed: true },
-      ])
+      const vm = makeVM([{ title: 'open' }, { title: 'done', completed: true }])
       vm.setFilter('active')
       assert.equal(vm.filteredTasks.length, 1)
       assert.equal(vm.filteredTasks[0].title, 'open')
     })
 
     it('returns completed tasks only when filter is "completed"', () => {
-      const vm = makeVM([
-        { title: 'open' },
-        { title: 'done', completed: true },
-      ])
+      const vm = makeVM([{ title: 'open' }, { title: 'done', completed: true }])
       vm.setFilter('completed')
       assert.equal(vm.filteredTasks.length, 1)
       assert.equal(vm.filteredTasks[0].title, 'done')
     })
 
     it('returns all tasks when filter is "all"', () => {
-      const vm = makeVM([
-        { title: 'open' },
-        { title: 'done', completed: true },
-      ])
+      const vm = makeVM([{ title: 'open' }, { title: 'done', completed: true }])
       vm.setFilter('all')
       assert.equal(vm.filteredTasks.length, 2)
     })

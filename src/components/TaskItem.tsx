@@ -212,7 +212,9 @@ export default function TaskItem(handle: Handle<Props>) {
       {/* 外側 popover context: 削除確認用 */}
       <popover.Context>
         {/* anchor 要素 (kebab ボタン全体を包む) */}
-        <span mix={[anchorWrapCss, popover.anchor({ placement: 'bottom-end' })]}>
+        <span
+          mix={[anchorWrapCss, popover.anchor({ placement: 'bottom-end' })]}
+        >
           {/* 内側 popover context: Menu 自身のドロップダウン用 */}
           <popover.Context>
             <Menu

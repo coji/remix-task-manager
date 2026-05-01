@@ -10,7 +10,9 @@ import {
 
 // よく使うアニメーションを mixin として提供
 export const animations = {
-  fadeIn: () => [animateEntrance({ opacity: 0, duration: 150, easing: 'ease-out' })],
+  fadeIn: () => [
+    animateEntrance({ opacity: 0, duration: 150, easing: 'ease-out' }),
+  ],
   fadeInOut: () => [
     animateEntrance({ opacity: 0, duration: 150, easing: 'ease-out' }),
     animateExit({ opacity: 0, duration: 100, easing: 'ease-in' }),
@@ -44,9 +46,12 @@ export const animations = {
 // layout animation 用の mixin
 export const layoutSpring = () => animateLayout({ ...spring('snappy') })
 
+// runTween/runDeleteAnimation は handle.signal だけ参照するので props 型は不問
+type AnyHandle = Pick<Handle<Record<string, never>>, 'signal'>
+
 // tween を簡単に実行するヘルパー
 export function runTween(
-  handle: Handle<any>,
+  handle: AnyHandle,
   options: { from: number; to: number; duration: number },
   onProgress: (value: number) => void,
   onComplete?: () => void,
@@ -78,7 +83,7 @@ export function runTween(
 
 // 削除アニメーション用（easeIn）
 export function runDeleteAnimation(
-  handle: Handle<any>,
+  handle: AnyHandle,
   element: HTMLElement,
   onComplete: () => void,
 ) {

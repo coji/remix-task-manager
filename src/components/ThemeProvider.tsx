@@ -18,7 +18,9 @@ export default function ThemeProvider(handle: Handle<Props, ThemeStore>) {
   handle.context.set(themeStore)
 
   // テーマ変更時に再レンダリング
-  addEventListeners(themeStore, handle.signal, { change: () => handle.update() })
+  addEventListeners(themeStore, handle.signal, {
+    change: () => handle.update(),
+  })
 
   return ({ children }: Props) => <div mix={shellCss}>{children}</div>
 }
