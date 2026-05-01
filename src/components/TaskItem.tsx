@@ -83,9 +83,6 @@ interface TitleSlotProps {
   onStartEdit: () => void;
 }
 
-// Remix UI の vdom が「子コンポーネントの conditional swap で別 component
-// 型を返す」と古い DOM が残るバグがあるので、ここでは input / span を
-// TitleSlot 1 component から直接返している (component 型の swap を避ける)
 function TitleSlot(handle: Handle<TitleSlotProps>) {
   let inputEl: HTMLInputElement | null = null;
   let focusGuardUntil = 0;
@@ -255,12 +252,10 @@ export default function TaskItem(handle: Handle<Props>) {
           onStartEdit={() => startEdit(false)}
         />
       </div>
-      {/* 外側 popover context: 削除確認用 */}
       <popover.Context>
-        {/* anchor 要素 (kebab ボタン全体を包む) */}
         <span mix={[anchorWrapCss, popover.anchor({ placement: "bottom-end" })]}>
-          {/* 内側 popover context: Menu の context が外側 (削除確認) に
-              洩れて vdom 不整合を起こすのを防ぐため */}
+          {/* Menu は内部で popover.Context を持つので、外側 (削除確認) と
+              context が混ざらないよう専用の popover.Context で隔離 */}
           <popover.Context>
             <Menu
               label={<Glyph mix={buttonIconStyle} name="menu" />}
