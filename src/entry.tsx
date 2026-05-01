@@ -2,6 +2,7 @@ import { addEventListeners, createRoot, css, type Handle } from 'remix/ui'
 import { RMX_01, RMX_01_GLYPHS, theme } from 'remix/ui/theme'
 import './app.css'
 import GitHubLink from './components/GitHubLink'
+import MinRepro from './components/MinRepro'
 import TaskFilter from './components/TaskFilter'
 import TaskFooter from './components/TaskFooter'
 import TaskInput from './components/TaskInput'
@@ -85,6 +86,7 @@ function App(handle: Handle) {
               <ThemeToggle />
             </div>
           </div>
+          <MinRepro />
           <div mix={bodyCss}>
             {vm.isLoading ? (
               <p mix={loadingCss}>読み込み中...</p>

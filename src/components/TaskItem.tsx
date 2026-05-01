@@ -69,66 +69,71 @@ const titleCss = css({
   userSelect: 'none',
 })
 
-interface EditFieldProps {
-  initialValue: string
+const titleCompletedCss = css({
+  color: theme.colors.text.muted,
+  textDecoration: 'line-through',
+})
+
+interface TitleSlotProps {
+  task: Task
+  isEditing: boolean
   focusOnMount: boolean
   onCommit: (value: string) => void
   onCancel: () => void
-}
-
-function EditField(handle: Handle<EditFieldProps>) {
-  let inputEl: HTMLInputElement | null = null
-  // Menu からの遷移時、Menu.closeAll() が trigger に focus を戻して
-  // input が即 blur されるので、開始から 300ms はその blur を無視して再フォーカス
-  const focusGuardUntil = handle.props.focusOnMount
-    ? performance.now() + 300
-    : 0
-  let currentValue = handle.props.initialValue
-
-  return () => (
-    <input
-      type="text"
-      mix={[
-        editInputCss,
-        ref((el) => {
-          inputEl = el as HTMLInputElement
-          inputEl.value = currentValue
-          inputEl.focus()
-          inputEl.select()
-        }),
-        on('input', (e) => {
-          currentValue = (e.target as HTMLInputElement).value
-        }),
-        on('keydown', (e) => {
-          if (e.key === 'Enter' && !e.isComposing) {
-            handle.props.onCommit(currentValue)
-          } else if (e.key === 'Escape') {
-            handle.props.onCancel()
-          }
-        }),
-        on('blur', () => {
-          if (performance.now() < focusGuardUntil) {
-            requestAnimationFrame(() => {
-              if (handle.signal.aborted) return
-              inputEl?.focus()
-            })
-            return
-          }
-          handle.props.onCancel()
-        }),
-      ]}
-    />
-  )
-}
-
-interface ReadTitleProps {
-  task: Task
   onStartEdit: () => void
 }
 
-function ReadTitle(handle: Handle<ReadTitleProps>) {
+// Remix UI の vdom が「子コンポーネントの conditional swap で別 component
+// 型を返す」と古い DOM が残るバグがあるので、ここでは input / span を
+// TitleSlot 1 component から直接返している (component 型の swap を避ける)
+function TitleSlot(handle: Handle<TitleSlotProps>) {
+  let inputEl: HTMLInputElement | null = null
+  let focusGuardUntil = 0
+  let currentValue = ''
+
   return () => {
-    const { task, onStartEdit } = handle.props
+    const { task, isEditing, focusOnMount, onCommit, onCancel, onStartEdit } =
+      handle.props
+
+    if (isEditing) {
+      return (
+        <input
+          type="text"
+          mix={[
+            editInputCss,
+            ref((el) => {
+              inputEl = el as HTMLInputElement
+              currentValue = task.title
+              focusGuardUntil = focusOnMount ? performance.now() + 300 : 0
+              inputEl.value = currentValue
+              inputEl.focus()
+              inputEl.select()
+            }),
+            on('input', (e) => {
+              currentValue = (e.target as HTMLInputElement).value
+            }),
+            on('keydown', (e) => {
+              if (e.key === 'Enter' && !e.isComposing) {
+                onCommit(currentValue)
+              } else if (e.key === 'Escape') {
+                onCancel()
+              }
+            }),
+            on('blur', () => {
+              if (performance.now() < focusGuardUntil) {
+                requestAnimationFrame(() => {
+                  if (handle.signal.aborted) return
+                  inputEl?.focus()
+                })
+                return
+              }
+              onCancel()
+            }),
+          ]}
+        />
+      )
+    }
+
     return (
       <span
         mix={[
@@ -147,11 +152,6 @@ function ReadTitle(handle: Handle<ReadTitleProps>) {
     )
   }
 }
-
-const titleCompletedCss = css({
-  color: theme.colors.text.muted,
-  textDecoration: 'line-through',
-})
 
 const anchorWrapCss = css({
   display: 'inline-flex',
@@ -239,16 +239,14 @@ export default function TaskItem(handle: Handle<Props>) {
         mix={[checkboxCss, on('change', () => onToggle(task.id))]}
       />
       <div mix={titleSlotCss}>
-        {isEditing ? (
-          <EditField
-            initialValue={task.title}
-            focusOnMount={editFromMenu}
-            onCommit={confirmEdit}
-            onCancel={cancelEdit}
-          />
-        ) : (
-          <ReadTitle task={task} onStartEdit={() => startEdit(false)} />
-        )}
+        <TitleSlot
+          task={task}
+          isEditing={isEditing}
+          focusOnMount={editFromMenu}
+          onCommit={confirmEdit}
+          onCancel={cancelEdit}
+          onStartEdit={() => startEdit(false)}
+        />
       </div>
       {/* 外側 popover context: 削除確認用 */}
       <popover.Context>
@@ -256,7 +254,8 @@ export default function TaskItem(handle: Handle<Props>) {
         <span
           mix={[anchorWrapCss, popover.anchor({ placement: 'bottom-end' })]}
         >
-          {/* 内側 popover context: Menu 自身のドロップダウン用 */}
+          {/* 内側 popover context: Menu の context が外側 (削除確認) に
+              洩れて vdom 不整合を起こすのを防ぐため */}
           <popover.Context>
             <Menu
               label={<Glyph mix={buttonIconStyle} name="menu" />}
