@@ -1,6 +1,7 @@
-import { spring, type Handle } from '@remix-run/component'
-import { longPress, press } from '@remix-run/interaction/press'
+import { type Handle, on, ref } from 'remix/ui'
+import { spring } from 'remix/ui/animation'
 import { animations, runDeleteAnimation } from '../lib/animations'
+import { longPress } from '../lib/long-press'
 import type { Task } from '../types'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   onEdit: (id: number, title: string) => void
 }
 
-export default function TaskItem(handle: Handle) {
+export default function TaskItem(handle: Handle<Props>) {
   let isEditing = false
   let editValue = ''
   let inputEl: HTMLInputElement | null = null
@@ -30,7 +31,8 @@ export default function TaskItem(handle: Handle) {
   const startEdit = (title: string) => {
     isEditing = true
     editValue = title
-    handle.update(() => {
+    handle.update()
+    handle.queueTask(() => {
       inputEl?.focus()
       inputEl?.select()
     })
@@ -51,12 +53,14 @@ export default function TaskItem(handle: Handle) {
 
   return ({ task, onToggle, onDelete, onEdit }: Props) => (
     <li
-      connect={(el: HTMLLIElement) => {
-        rowEl = el
-      }}
       tabindex={0}
       class="border-border-soft hover:bg-surface-weak focus:bg-surface-stronger flex items-center gap-3 border-b py-2.5 transition outline-none"
-      animate={animations.slideIn}
+      mix={[
+        ref((el) => {
+          rowEl = el as HTMLLIElement
+        }),
+        animations.slideIn(),
+      ]}
     >
       <input
         type="checkbox"
@@ -66,41 +70,39 @@ export default function TaskItem(handle: Handle) {
           transition: spring.transition('transform', 'bouncy'),
           transform: task.completed ? 'scale(1.2)' : 'scale(1)',
         }}
-        on={{ change: () => onToggle(task.id) }}
+        mix={on('change', () => onToggle(task.id))}
       />
       {isEditing ? (
         <input
-          connect={(el: HTMLInputElement) => {
-            inputEl = el
-          }}
           type="text"
           value={editValue}
           class="border-border bg-surface-strong text-text focus:border-ring focus:shadow-ring flex-1 rounded-xl border px-3 py-1.75 text-[14px] focus:outline-none"
-          on={{
-            input: (e: Event) => {
+          mix={[
+            ref((el) => {
+              inputEl = el as HTMLInputElement
+            }),
+            on('input', (e) => {
               editValue = (e.target as HTMLInputElement).value
-            },
-            keydown: (e: KeyboardEvent) => {
+            }),
+            on('keydown', (e) => {
               if (e.key === 'Enter' && !e.isComposing) {
                 confirmEdit(task.id, onEdit)
               } else if (e.key === 'Escape') {
                 cancelEdit()
               }
-            },
-            blur: () => cancelEdit(),
-          }}
+            }),
+            on('blur', () => cancelEdit()),
+          ]}
         />
       ) : (
         <span
           class={`flex-1 cursor-pointer text-base select-none ${
             task.completed ? 'text-muted line-through' : ''
           }`}
-          on={{
-            [longPress]: (e: Event) => {
-              e.preventDefault()
-              startEdit(task.title)
-            },
-          }}
+          mix={longPress((e) => {
+            e.preventDefault()
+            startEdit(task.title)
+          })}
           title="Long press to edit"
         >
           {task.title}
@@ -109,7 +111,7 @@ export default function TaskItem(handle: Handle) {
       <button
         type="button"
         class="text-muted hover:border-danger-border hover:bg-danger-soft hover:text-danger cursor-pointer rounded-[9px] border border-transparent px-2 py-1 text-[13px] font-semibold transition active:translate-y-px"
-        on={{ [press]: () => handleDelete(task.id, onDelete) }}
+        mix={on('click', () => handleDelete(task.id, onDelete))}
       >
         Delete
       </button>

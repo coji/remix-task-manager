@@ -1,4 +1,4 @@
-import type { Handle } from '@remix-run/component'
+import { type Handle, on } from 'remix/ui'
 import { animations, runTween } from '../lib/animations'
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
   onClearCompleted: () => void
 }
 
-export default function TaskFooter(handle: Handle) {
+export default function TaskFooter(handle: Handle<Props>) {
   let displayCount = 0
   let prevCount = 0
 
@@ -34,8 +34,7 @@ export default function TaskFooter(handle: Handle) {
             key="clear-btn"
             type="button"
             class="text-muted hover:border-border hover:bg-surface-soft hover:text-text cursor-pointer rounded-[9px] border border-transparent px-3 py-1.5 text-[13px] font-semibold transition active:translate-y-px"
-            on={{ click: onClearCompleted }}
-            animate={animations.fadeInOut}
+            mix={[on('click', onClearCompleted), animations.fadeInOut()]}
           >
             Clear completed
           </button>

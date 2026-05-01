@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     react({
-      jsxImportSource: '@remix-run/component',
+      jsxImportSource: 'remix/ui',
     }),
   ],
   optimizeDeps: {

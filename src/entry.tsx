@@ -1,4 +1,4 @@
-import { createRoot, type Handle } from '@remix-run/component'
+import { addEventListeners, createRoot, type Handle } from 'remix/ui'
 import './app.css'
 import GitHubLink from './components/GitHubLink'
 import TaskFilter from './components/TaskFilter'
@@ -13,7 +13,7 @@ function App(handle: Handle) {
   const vm = new TaskViewModel()
 
   // 変更を購読
-  handle.on(vm, { change: () => handle.update() })
+  addEventListeners(vm, handle.signal, { change: () => handle.update() })
 
   // 初期ロード
   vm.load()
@@ -36,7 +36,7 @@ function App(handle: Handle) {
               <p class="text-muted text-center text-sm">読み込み中...</p>
             ) : (
               <>
-                <TaskInput setup={{ onAdd: (title) => vm.addTask(title) }} />
+                <TaskInput onAdd={(title) => vm.addTask(title)} />
                 <TaskFilter
                   current={vm.filter}
                   onChange={(f) => vm.setFilter(f)}

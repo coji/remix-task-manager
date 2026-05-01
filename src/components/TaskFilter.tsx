@@ -1,4 +1,4 @@
-import type { Handle } from '@remix-run/component'
+import { type Handle, on } from 'remix/ui'
 import { layoutSpring } from '../lib/animations'
 import type { FilterType } from '../types'
 
@@ -9,7 +9,7 @@ interface Props {
 
 const FILTERS: FilterType[] = ['all', 'active', 'completed']
 
-export default function TaskFilter(_handle: Handle) {
+export default function TaskFilter(_handle: Handle<Props>) {
   return ({ current, onChange }: Props) => (
     <div class="border-border bg-surface-stronger relative mb-4 flex gap-1 rounded-[11px] border p-1">
       {/* スライドするハイライト */}
@@ -23,7 +23,7 @@ export default function TaskFilter(_handle: Handle) {
                 width: 'calc((100% - 0.5rem) / 3)',
                 left: `calc(${FILTERS.indexOf(filter)} * (100% - 0.5rem) / 3 + 0.25rem)`,
               }}
-              animate={layoutSpring}
+              mix={layoutSpring()}
             />
           ),
       )}
@@ -34,7 +34,7 @@ export default function TaskFilter(_handle: Handle) {
           class={`relative z-10 flex-1 cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             current === filter ? 'text-text' : 'text-muted hover:text-text'
           }`}
-          on={{ click: () => onChange(filter) }}
+          mix={on('click', () => onChange(filter))}
         >
           {filter.charAt(0).toUpperCase() + filter.slice(1)}
         </button>

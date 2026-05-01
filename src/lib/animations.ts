@@ -1,46 +1,52 @@
-import { easings, spring, tween, type Handle } from '@remix-run/component'
+import type { Handle } from 'remix/ui'
+import {
+  animateEntrance,
+  animateExit,
+  animateLayout,
+  easings,
+  spring,
+  tween,
+} from 'remix/ui/animation'
 
-// よく使うアニメーション定義
+// よく使うアニメーションを mixin として提供
 export const animations = {
-  fadeIn: {
-    enter: { opacity: 0, duration: 150, easing: 'ease-out' },
-  },
-  fadeInOut: {
-    enter: { opacity: 0, duration: 150, easing: 'ease-out' },
-    exit: { opacity: 0, duration: 100, easing: 'ease-in' },
-  },
-  slideIn: {
-    enter: {
+  fadeIn: () => [animateEntrance({ opacity: 0, duration: 150, easing: 'ease-out' })],
+  fadeInOut: () => [
+    animateEntrance({ opacity: 0, duration: 150, easing: 'ease-out' }),
+    animateExit({ opacity: 0, duration: 100, easing: 'ease-in' }),
+  ],
+  slideIn: () => [
+    animateEntrance({
       opacity: 0,
       transform: 'translateX(-20px)',
       duration: 150,
       easing: 'ease-out',
-    },
-  },
-  iconSwap: {
-    enter: {
+    }),
+  ],
+  iconSwap: () => [
+    animateEntrance({
       transform: 'translateY(-12px) scale(0.7)',
       filter: 'blur(3px)',
       opacity: 0,
       duration: 250,
       easing: 'ease-out',
-    },
-    exit: {
+    }),
+    animateExit({
       transform: 'translateY(12px) scale(0.7)',
       filter: 'blur(3px)',
       opacity: 0,
       duration: 200,
       easing: 'ease-in',
-    },
-  },
+    }),
+  ],
 } as const
 
-// layout animation用のspring設定
-export const layoutSpring = { layout: { ...spring('snappy') } }
+// layout animation 用の mixin
+export const layoutSpring = () => animateLayout({ ...spring('snappy') })
 
 // tween を簡単に実行するヘルパー
 export function runTween(
-  handle: Handle,
+  handle: Handle<any>,
   options: { from: number; to: number; duration: number },
   onProgress: (value: number) => void,
   onComplete?: () => void,
@@ -72,7 +78,7 @@ export function runTween(
 
 // 削除アニメーション用（easeIn）
 export function runDeleteAnimation(
-  handle: Handle,
+  handle: Handle<any>,
   element: HTMLElement,
   onComplete: () => void,
 ) {
