@@ -17,9 +17,9 @@
   "license": "ISC",
   "packageManager": "pnpm@10.26.2",
   "devDependencies": {
-    "@types/node": "25.1.0",
-    "esbuild": "0.27.2",
-    "typescript": "5.9.3"
+    "@types/node": "25.6.0",
+    "esbuild": "0.28.0",
+    "typescript": "6.0.3"
   },
   "dependencies": {
     "remix": "3.0.0-beta.0"
