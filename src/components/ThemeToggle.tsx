@@ -40,13 +40,19 @@ export default function ThemeToggle(handle: Handle) {
   });
 
   return () => (
-    <button type="button" mix={[buttonCss, on("click", () => themeStore.toggle())]}>
+    <button
+      type="button"
+      aria-label={
+        themeStore.value === "light" ? "ダークモードに切り替え" : "ライトモードに切り替え"
+      }
+      mix={[buttonCss, on("click", () => themeStore.toggle())]}
+    >
       {themeStore.value === "light" ? (
-        <span key="moon" mix={[iconCss, animations.iconSwap()]}>
+        <span key="moon" aria-hidden="true" mix={[iconCss, animations.iconSwap()]}>
           🌙
         </span>
       ) : (
-        <span key="sun" mix={[iconCss, animations.iconSwap()]}>
+        <span key="sun" aria-hidden="true" mix={[iconCss, animations.iconSwap()]}>
           ☀️
         </span>
       )}

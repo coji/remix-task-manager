@@ -36,6 +36,10 @@ export default function TaskList(_handle: Handle<Props>) {
           listEl = el as HTMLUListElement;
         }),
         on("keydown", (e) => {
+          // 行 (li) にフォーカスが当たっているときだけ拾う。子の input
+          // 編集中などにキャレット移動を奪わないため。
+          const target = e.target as HTMLElement | null;
+          if (target?.tagName !== "LI") return;
           if (e.key === "ArrowUp") {
             e.preventDefault();
             moveFocus(-1);

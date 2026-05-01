@@ -25,6 +25,10 @@ export const longPress = createMixin<
 
   return (handler, options) => [
     on("pointerdown", (e) => {
+      // タッチ/ペンの primary、または mouse 左クリックだけを対象にする。
+      // 右クリック・補助ボタン・ペンの消しゴム等は無視する。
+      if (!e.isPrimary) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       startX = e.clientX;
       startY = e.clientY;
       triggered = false;

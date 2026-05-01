@@ -82,6 +82,7 @@ export default function TaskInput(handle: Handle<Props>) {
       <div mix={rowCss}>
         <input
           type="text"
+          aria-label="新しいタスク名"
           placeholder="Add a new task..."
           aria-invalid={errorMessage ? true : undefined}
           style={{

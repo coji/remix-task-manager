@@ -215,9 +215,11 @@ export default function TaskItem(handle: Handle<Props>) {
 
   const confirmEdit = (value: string) => {
     const result = validateTaskTitle(value);
-    if (result.ok) {
-      handle.props.onEdit(handle.props.task.id, result.value);
+    if (!result.ok) {
+      // バリデーション失敗時は編集モードを維持してユーザに気付かせる
+      return;
     }
+    handle.props.onEdit(handle.props.task.id, result.value);
     isEditing = false;
     handle.update();
   };
@@ -236,6 +238,7 @@ export default function TaskItem(handle: Handle<Props>) {
       <input
         type="checkbox"
         checked={task.completed}
+        aria-label={`${task.title} を${task.completed ? "未完了" : "完了"}にする`}
         style={{
           transition: spring.transition("transform", "bouncy"),
           transform: task.completed ? "scale(1.2)" : "scale(1)",

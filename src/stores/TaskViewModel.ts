@@ -7,12 +7,20 @@ export class TaskViewModel extends EventTarget {
   isLoading = true;
 
   async load() {
-    const res = await fetch("/initial-tasks.json");
-    const data = (await res.json()) as { tasks: Task[]; nextId: number };
-    this.tasks = data.tasks;
-    this.nextId = data.nextId;
-    this.isLoading = false;
-    this.emit();
+    try {
+      const res = await fetch("/initial-tasks.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { tasks: Task[]; nextId: number };
+      this.tasks = data.tasks;
+      this.nextId = data.nextId;
+    } catch (err) {
+      console.error("[TaskViewModel] load failed", err);
+      this.tasks = [];
+      this.nextId = 1;
+    } finally {
+      this.isLoading = false;
+      this.emit();
+    }
   }
 
   addTask(title: string) {
