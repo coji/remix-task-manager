@@ -5,16 +5,16 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "node --experimental-strip-types scripts/dev.ts",
+    "build": "node --experimental-strip-types scripts/build.ts",
+    "preview": "node --experimental-strip-types scripts/preview.ts",
     "lint": "biome lint .",
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "typecheck": "tsc --noEmit",
     "test": "remix test",
     "validate": "biome check . && pnpm typecheck",
-    "demo:record": "npx tsx scripts/record-demo.ts"
+    "demo:record": "node --experimental-strip-types scripts/record-demo.ts"
   },
   "keywords": [],
   "author": "",
@@ -23,9 +23,9 @@
   "devDependencies": {
     "@biomejs/biome": "2.3.13",
     "@types/node": "25.1.0",
+    "esbuild": "0.27.2",
     "playwright": "1.58.0",
-    "typescript": "5.9.3",
-    "vite": "7.3.1"
+    "typescript": "5.9.3"
   },
   "dependencies": {
     "remix": "3.0.0-beta.0"
