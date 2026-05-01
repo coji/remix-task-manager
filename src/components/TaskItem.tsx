@@ -78,7 +78,8 @@ interface EditFieldProps {
 
 function EditField(handle: Handle<EditFieldProps>) {
   let inputEl: HTMLInputElement | null = null
-  // 編集開始時の "ガード期間" 中は blur を無視して再フォーカス
+  // Menu からの遷移時、Menu.closeAll() が trigger に focus を戻して
+  // input が即 blur されるので、開始から 300ms はその blur を無視して再フォーカス
   const focusGuardUntil = handle.props.focusOnMount
     ? performance.now() + 300
     : 0
@@ -107,7 +108,10 @@ function EditField(handle: Handle<EditFieldProps>) {
         }),
         on('blur', () => {
           if (performance.now() < focusGuardUntil) {
-            requestAnimationFrame(() => inputEl?.focus())
+            requestAnimationFrame(() => {
+              if (handle.signal.aborted) return
+              inputEl?.focus()
+            })
             return
           }
           handle.props.onCancel()
@@ -201,7 +205,6 @@ export default function TaskItem(handle: Handle<Props>) {
   }
 
   const cancelEdit = () => {
-    if (!isEditing) return
     isEditing = false
     handle.update()
   }
