@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
 
 /* アプリ全体の背景グラデーション (theme tokens では表現できない複雑な値) */
 :root {
@@ -34,7 +34,7 @@ html,
 body {
   min-height: 100%;
   margin: 0;
-  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
 *,

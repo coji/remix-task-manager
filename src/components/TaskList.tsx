@@ -1,49 +1,47 @@
-import { css, type Handle, on, ref } from 'remix/ui'
-import type { Task } from '../types'
-import TaskItem from './TaskItem'
+import { css, type Handle, on, ref } from "remix/ui";
+import type { Task } from "../types";
+import TaskItem from "./TaskItem";
 
 const listCss = css({
-  margin: '0',
-  padding: '0',
-  listStyle: 'none',
-})
+  margin: "0",
+  padding: "0",
+  listStyle: "none",
+});
 
 interface Props {
-  tasks: Task[]
-  onToggle: (id: number) => void
-  onDelete: (id: number) => void
-  onEdit: (id: number, title: string) => void
+  tasks: Task[];
+  onToggle: (id: number) => void;
+  onDelete: (id: number) => void;
+  onEdit: (id: number, title: string) => void;
 }
 
 export default function TaskList(_handle: Handle<Props>) {
-  let listEl: HTMLUListElement | null = null
+  let listEl: HTMLUListElement | null = null;
 
   const moveFocus = (direction: 1 | -1) => {
-    if (!listEl) return
-    const items = listEl.querySelectorAll<HTMLLIElement>('li[tabindex]')
-    const currentIndex = Array.from(items).indexOf(
-      document.activeElement as HTMLLIElement,
-    )
-    const nextIndex = currentIndex + direction
+    if (!listEl) return;
+    const items = listEl.querySelectorAll<HTMLLIElement>("li[tabindex]");
+    const currentIndex = Array.from(items).indexOf(document.activeElement as HTMLLIElement);
+    const nextIndex = currentIndex + direction;
     if (nextIndex >= 0 && nextIndex < items.length) {
-      items[nextIndex]?.focus()
+      items[nextIndex]?.focus();
     }
-  }
+  };
 
   return ({ tasks, onToggle, onDelete, onEdit }: Props) => (
     <ul
       mix={[
         listCss,
         ref((el) => {
-          listEl = el as HTMLUListElement
+          listEl = el as HTMLUListElement;
         }),
-        on('keydown', (e) => {
-          if (e.key === 'ArrowUp') {
-            e.preventDefault()
-            moveFocus(-1)
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            moveFocus(1)
+        on("keydown", (e) => {
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            moveFocus(-1);
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            moveFocus(1);
           }
         }),
       ]}
@@ -58,5 +56,5 @@ export default function TaskList(_handle: Handle<Props>) {
         />
       ))}
     </ul>
-  )
+  );
 }

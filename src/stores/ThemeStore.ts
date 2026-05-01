@@ -1,30 +1,30 @@
-export type ThemeValue = 'light' | 'dark'
+export type ThemeValue = "light" | "dark";
 
 export class ThemeStore extends EventTarget {
-  value: ThemeValue = 'light'
+  value: ThemeValue = "light";
 
   constructor() {
-    super()
+    super();
     // localStorage から復元
-    const saved = localStorage.getItem('theme') as ThemeValue | null
-    if (saved === 'light' || saved === 'dark') {
-      this.value = saved
+    const saved = localStorage.getItem("theme") as ThemeValue | null;
+    if (saved === "light" || saved === "dark") {
+      this.value = saved;
     }
-    this.applyToDocument()
+    this.applyToDocument();
   }
 
   toggle() {
-    this.value = this.value === 'light' ? 'dark' : 'light'
-    localStorage.setItem('theme', this.value)
-    this.applyToDocument()
-    this.dispatchEvent(new Event('change'))
+    this.value = this.value === "light" ? "dark" : "light";
+    localStorage.setItem("theme", this.value);
+    this.applyToDocument();
+    this.dispatchEvent(new Event("change"));
   }
 
   applyToDocument() {
-    if (this.value === 'dark') {
-      document.documentElement.classList.add('dark')
+    if (this.value === "dark") {
+      document.documentElement.classList.add("dark");
     } else {
-      document.documentElement.classList.remove('dark')
+      document.documentElement.classList.remove("dark");
     }
   }
 }

@@ -1,41 +1,41 @@
-import { css } from 'remix/ui'
-import { theme } from 'remix/ui/theme'
+import { css } from "remix/ui";
+import { theme } from "remix/ui/theme";
 
 const linkCss = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '36px',
-  height: '32px',
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "36px",
+  height: "32px",
   border: `1px solid ${theme.colors.border.default}`,
   backgroundColor: theme.surface.lvl2,
   color: theme.colors.text.muted,
   borderRadius: theme.radius.lg,
-  transition: 'all 150ms ease',
-  '&:hover': {
+  transition: "all 150ms ease",
+  "&:hover": {
     borderColor: theme.colors.border.strong,
     backgroundColor: theme.surface.lvl1,
     color: theme.colors.text.primary,
   },
-})
+});
 
 const iconCss = css({
-  width: '20px',
-  height: '20px',
-  fill: 'currentColor',
-})
+  width: "20px",
+  height: "20px",
+  fill: "currentColor",
+});
 
 const srOnlyCss = css({
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  border: '0',
-})
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  padding: "0",
+  margin: "-1px",
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  border: "0",
+});
 
 export default function GitHubLink() {
   return () => (
@@ -55,5 +55,5 @@ export default function GitHubLink() {
         />
       </svg>
     </a>
-  )
+  );
 }

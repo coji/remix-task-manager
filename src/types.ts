@@ -1,7 +1,7 @@
 export interface Task {
-  id: number
-  title: string
-  completed: boolean
+  id: number;
+  title: string;
+  completed: boolean;
 }
 
-export type FilterType = 'all' | 'active' | 'completed'
+export type FilterType = "all" | "active" | "completed";
