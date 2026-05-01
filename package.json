@@ -8,23 +8,17 @@
     "dev": "node --experimental-strip-types scripts/dev.ts",
     "build": "node --experimental-strip-types scripts/build.ts",
     "preview": "node --experimental-strip-types scripts/preview.ts",
-    "lint": "biome lint .",
-    "format": "biome format .",
-    "format:fix": "biome format --write .",
     "typecheck": "tsc --noEmit",
-    "test": "remix test",
-    "validate": "biome check . && pnpm typecheck",
-    "demo:record": "node --experimental-strip-types scripts/record-demo.ts"
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "validate": "pnpm typecheck && pnpm test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.26.2",
   "devDependencies": {
-    "@biomejs/biome": "2.3.13",
     "@types/node": "25.1.0",
     "esbuild": "0.27.2",
-    "playwright": "1.58.0",
     "typescript": "5.9.3"
   },
   "dependencies": {

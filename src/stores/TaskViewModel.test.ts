@@ -1,7 +1,6 @@
-import * as assert from 'remix/assert'
-import { describe, it } from 'remix/test'
-
-import { TaskViewModel } from './TaskViewModel'
+import * as assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { TaskViewModel } from './TaskViewModel.ts'
 
 function makeVM(initial: Array<{ title: string; completed?: boolean }> = []) {
   const vm = new TaskViewModel()
