@@ -5,37 +5,73 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-pnpm dev      # Start development server
-pnpm build    # Build for production
-pnpm preview  # Preview production build
+pnpm dev        # vp dev (Vite+ dev server with HMR)
+pnpm build      # vp build (production build → dist/)
+pnpm preview    # vp preview (serve dist/)
+pnpm test       # vp test run (Vitest)
+pnpm typecheck  # tsc --noEmit
+pnpm validate   # vp check (format + lint) + typecheck + test
 ```
-
-No test framework is configured.
 
 ## Architecture
 
-This is a task manager app built with `@remix-run/component` - an experimental component library using a unique reactive pattern where components return render functions and use `this.update()` for reactivity.
+Task manager app built on **Remix v3 (`remix` package, currently `3.0.0-beta.0`)**. Toolchain is **Vite+** (`vite-plus`) which bundles Vite, Vitest, Oxlint, and Oxfmt under a single `vp` CLI.
 
-### Key Pattern: Remix Component Model
+### Component Model
 
-Components use `function ComponentName(this: Handle)` syntax:
+Components are functions that take `handle: Handle<Props, Context>` and return a render function:
 
-- State is declared as local variables
-- Call `this.update()` after state changes to trigger re-render
-- Return a render function `() => (<JSX />)` instead of JSX directly
-- Use `this.context.set(value)` to provide context and `this.context.get(Type)` to consume it
+```tsx
+function MyComponent(handle: Handle<Props>) {
+  let count = 0;
+  const inc = () => {
+    count++;
+    handle.update();
+  };
+  return () => <button mix={on("click", inc)}>{count}</button>;
+}
+```
 
-Event handling uses `on={{ eventName: handler }}` instead of `onEventName`.
+- State is declared as local variables in the setup scope
+- Call `handle.update()` after state changes to schedule a re-render
+- Return a render function `() => <JSX />` (NOT JSX directly)
+- Read latest props via `handle.props`
+- Subscribe to external EventTarget stores via `addEventListeners(store, handle.signal, { change: () => handle.update() })`
 
-DOM refs use `connect={(el) => { ref = el }}` instead of `ref`.
+### Mixin / `mix` prop
 
-### Structure
+Host elements use the `mix={[...]}` prop instead of legacy `on=`/`connect=`/`animate=`/`css=`:
 
-- `src/entry.tsx` - Main App component with task state management
-- `src/components/` - UI components (TaskInput, TaskList, TaskItem, TaskFilter, TaskFooter, ThemeToggle, ThemeProvider)
-- `src/stores/ThemeStore.ts` - Theme state using EventTarget pattern with `this.on(store, { change: handler })`
-- `src/types.ts` - Shared TypeScript types
+```tsx
+<button
+  mix={[
+    css({ padding: 8, color: theme.colors.text.primary }),
+    on("click", handler),
+    ref((el) => {
+      buttonEl = el;
+    }),
+  ]}
+>
+  ...
+</button>
+```
+
+Common mixins from `remix/ui`: `on`, `ref`, `css`, `attrs`, `link`. From `remix/ui/animation`: `animateEntrance`, `animateExit`, `animateLayout`. The custom `longPress` is defined in `src/lib/long-press.ts`.
 
 ### Styling
 
-Uses Tailwind CSS v4 with dark mode via class strategy. ThemeStore toggles `dark` class on `document.documentElement`.
+CSS-in-JS via `css({...})` mixin (no Tailwind). Design tokens come from `remix/ui/theme` — `RMX_01` (light) is mounted by default, and `src/lib/theme.ts` defines `RMX_01_DARK` scoped to the `.dark` selector. `src/stores/ThemeStore.ts` toggles the `dark` class on `<html>`.
+
+`src/app.css` only carries the global font import, the `--app-bg` gradient, and a tiny reset (`box-sizing` + body font).
+
+### Structure
+
+- `src/entry.tsx` — App root, `createRoot(document.getElementById('root')!).render(<App/>)`, mounts theme + glyph sheets
+- `src/components/` — UI (TaskInput, TaskList, TaskItem, TaskFilter, TaskFooter, ThemeToggle, ThemeProvider, GitHubLink)
+- `src/stores/TaskViewModel.ts` — task list state (`extends EventTarget`, dispatches `change`)
+- `src/stores/ThemeStore.ts` — theme state with safe `localStorage` access
+- `src/lib/animations.ts` — wrapped entrance/exit animation mixins + `runTween`/`runDeleteAnimation` helpers
+- `src/lib/long-press.ts` — custom pointer-based long-press mixin (no built-in equivalent in Remix UI v0.1.1)
+- `src/lib/schemas.ts` — `remix/data-schema` validators
+- `src/lib/theme.ts` — RMX_01 dark variant
+- `src/types.ts` — shared TypeScript types

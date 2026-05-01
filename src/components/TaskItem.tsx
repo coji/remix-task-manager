@@ -1,118 +1,312 @@
-import { spring, type Handle } from '@remix-run/component'
-import { longPress, press } from '@remix-run/interaction/press'
-import { animations, runDeleteAnimation } from '../lib/animations'
-import type { Task } from '../types'
+import { css, type Handle, on, ref } from "remix/ui";
+import { spring } from "remix/ui/animation";
+import { Button, iconStyle as buttonIconStyle } from "remix/ui/button";
+import { Glyph } from "remix/ui/glyph";
+import { Menu, MenuItem, onMenuSelect } from "remix/ui/menu";
+import * as popover from "remix/ui/popover";
+import { theme } from "remix/ui/theme";
+import { animations, runDeleteAnimation } from "../lib/animations";
+import { longPress } from "../lib/long-press";
+import { validateTaskTitle } from "../lib/schemas";
+import type { Task } from "../types";
 
 interface Props {
-  task: Task
-  onToggle: (id: number) => void
-  onDelete: (id: number) => void
-  onEdit: (id: number, title: string) => void
+  task: Task;
+  onToggle: (id: number) => void;
+  onDelete: (id: number) => void;
+  onEdit: (id: number, title: string) => void;
 }
 
-export default function TaskItem(handle: Handle) {
-  let isEditing = false
-  let editValue = ''
-  let inputEl: HTMLInputElement | null = null
-  let rowEl: HTMLLIElement | null = null
-  let isDeleting = false
+const rowCss = css({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.space.md,
+  paddingBlock: theme.space.sm,
+  borderBottom: `1px solid ${theme.colors.border.subtle}`,
+  outline: "none",
+  transition: "background-color 150ms ease",
+  "&:hover": {
+    backgroundColor: theme.surface.lvl1,
+  },
+  "&:focus": {
+    backgroundColor: theme.surface.lvl2,
+  },
+});
 
-  const handleDelete = (id: number, onDelete: Props['onDelete']) => {
-    if (isDeleting) return
-    if (!rowEl) {
-      onDelete(id)
-      return
+const checkboxCss = css({
+  width: "20px",
+  height: "20px",
+  cursor: "pointer",
+  accentColor: theme.colors.action.primary.background,
+});
+
+const editInputCss = css({
+  flex: "1 1 0",
+  padding: `${theme.space.xs} ${theme.space.md}`,
+  border: `1px solid ${theme.colors.border.default}`,
+  borderRadius: theme.radius.lg,
+  backgroundColor: theme.surface.lvl1,
+  color: theme.colors.text.primary,
+  fontSize: theme.fontSize.md,
+  outline: "none",
+  "&:focus": {
+    borderColor: theme.colors.focus.ring,
+    boxShadow: `0 0 0 3px ${theme.colors.focus.ring}33`,
+  },
+});
+
+const titleSlotCss = css({
+  flex: "1 1 0",
+  display: "flex",
+  alignItems: "center",
+  minWidth: 0,
+});
+
+const titleCss = css({
+  flex: "1 1 0",
+  cursor: "pointer",
+  fontSize: theme.fontSize.lg,
+  userSelect: "none",
+});
+
+const titleCompletedCss = css({
+  color: theme.colors.text.muted,
+  textDecoration: "line-through",
+});
+
+interface TitleSlotProps {
+  task: Task;
+  isEditing: boolean;
+  focusOnMount: boolean;
+  onCommit: (value: string) => void;
+  onCancel: () => void;
+  onStartEdit: () => void;
+}
+
+function TitleSlot(handle: Handle<TitleSlotProps>) {
+  let inputEl: HTMLInputElement | null = null;
+  let focusGuardUntil = 0;
+  let currentValue = "";
+  let justCommitted = false;
+
+  return () => {
+    const { task, isEditing, focusOnMount, onCommit, onCancel, onStartEdit } = handle.props;
+
+    if (isEditing) {
+      return (
+        <input
+          type="text"
+          mix={[
+            editInputCss,
+            ref((el) => {
+              inputEl = el as HTMLInputElement;
+              currentValue = task.title;
+              focusGuardUntil = focusOnMount ? performance.now() + 300 : 0;
+              justCommitted = false;
+              inputEl.value = currentValue;
+              inputEl.focus();
+              inputEl.select();
+            }),
+            on("input", (e) => {
+              currentValue = (e.target as HTMLInputElement).value;
+            }),
+            on("keydown", (e) => {
+              if (e.key === "Enter" && !e.isComposing) {
+                justCommitted = true;
+                onCommit(currentValue);
+              } else if (e.key === "Escape") {
+                onCancel();
+              }
+            }),
+            on("blur", () => {
+              if (justCommitted) {
+                justCommitted = false;
+                return;
+              }
+              if (performance.now() < focusGuardUntil) {
+                requestAnimationFrame(() => {
+                  if (handle.signal.aborted) return;
+                  inputEl?.focus();
+                });
+                return;
+              }
+              onCancel();
+            }),
+          ]}
+        />
+      );
     }
-    isDeleting = true
-    runDeleteAnimation(handle, rowEl, () => onDelete(id))
-  }
 
-  const startEdit = (title: string) => {
-    isEditing = true
-    editValue = title
-    handle.update(() => {
-      inputEl?.focus()
-      inputEl?.select()
-    })
-  }
+    return (
+      <span
+        mix={[
+          titleCss,
+          task.completed && titleCompletedCss,
+          on("dblclick", onStartEdit),
+          longPress((e) => {
+            e.preventDefault();
+            onStartEdit();
+          }),
+        ]}
+        title="Double-click or long-press to edit, or use the menu"
+      >
+        {task.title}
+      </span>
+    );
+  };
+}
+
+const anchorWrapCss = css({
+  display: "inline-flex",
+});
+
+const confirmTextCss = css({
+  margin: `0 0 ${theme.space.md}`,
+  fontSize: theme.fontSize.sm,
+});
+
+const confirmActionsCss = css({
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: theme.space.sm,
+});
+
+export default function TaskItem(handle: Handle<Props>) {
+  let isEditing = false;
+  let editFromMenu = false;
+  let rowEl: HTMLLIElement | null = null;
+  let isDeleting = false;
+  let pendingDelete = false;
+
+  const runDelete = (id: number, onDelete: Props["onDelete"]) => {
+    if (isDeleting) return;
+    if (!rowEl) {
+      onDelete(id);
+      return;
+    }
+    isDeleting = true;
+    pendingDelete = false;
+    handle.update();
+    runDeleteAnimation(handle, rowEl, () => onDelete(id));
+  };
+
+  const requestDelete = () => {
+    pendingDelete = true;
+    handle.update();
+  };
+
+  const cancelDelete = () => {
+    if (!pendingDelete) return;
+    pendingDelete = false;
+    handle.update();
+  };
+
+  const startEdit = (fromMenu = false) => {
+    isEditing = true;
+    editFromMenu = fromMenu;
+    handle.update();
+  };
 
   const cancelEdit = () => {
-    isEditing = false
-    handle.update()
-  }
+    if (!isEditing) return;
+    isEditing = false;
+    handle.update();
+  };
 
-  const confirmEdit = (id: number, onEdit: Props['onEdit']) => {
-    if (editValue.trim()) {
-      onEdit(id, editValue.trim())
+  const confirmEdit = (value: string) => {
+    const result = validateTaskTitle(value);
+    if (!result.ok) {
+      // バリデーション失敗時は編集モードを維持してユーザに気付かせる
+      return;
     }
-    isEditing = false
-    handle.update()
-  }
+    handle.props.onEdit(handle.props.task.id, result.value);
+    isEditing = false;
+    handle.update();
+  };
 
-  return ({ task, onToggle, onDelete, onEdit }: Props) => (
+  return ({ task, onToggle, onDelete }: Props) => (
     <li
-      connect={(el: HTMLLIElement) => {
-        rowEl = el
-      }}
       tabindex={0}
-      class="border-border-soft hover:bg-surface-weak focus:bg-surface-stronger flex items-center gap-3 border-b py-2.5 transition outline-none"
-      animate={animations.slideIn}
+      mix={[
+        rowCss,
+        ref((el) => {
+          rowEl = el as HTMLLIElement;
+        }),
+        animations.slideIn(),
+      ]}
     >
       <input
         type="checkbox"
         checked={task.completed}
-        class="accent-accent h-5 w-5 cursor-pointer"
+        aria-label={`${task.title} を${task.completed ? "未完了" : "完了"}にする`}
         style={{
-          transition: spring.transition('transform', 'bouncy'),
-          transform: task.completed ? 'scale(1.2)' : 'scale(1)',
+          transition: spring.transition("transform", "bouncy"),
+          transform: task.completed ? "scale(1.2)" : "scale(1)",
         }}
-        on={{ change: () => onToggle(task.id) }}
+        mix={[checkboxCss, on("change", () => onToggle(task.id))]}
       />
-      {isEditing ? (
-        <input
-          connect={(el: HTMLInputElement) => {
-            inputEl = el
-          }}
-          type="text"
-          value={editValue}
-          class="border-border bg-surface-strong text-text focus:border-ring focus:shadow-ring flex-1 rounded-xl border px-3 py-1.75 text-[14px] focus:outline-none"
-          on={{
-            input: (e: Event) => {
-              editValue = (e.target as HTMLInputElement).value
-            },
-            keydown: (e: KeyboardEvent) => {
-              if (e.key === 'Enter' && !e.isComposing) {
-                confirmEdit(task.id, onEdit)
-              } else if (e.key === 'Escape') {
-                cancelEdit()
-              }
-            },
-            blur: () => cancelEdit(),
-          }}
+      <div mix={titleSlotCss}>
+        <TitleSlot
+          task={task}
+          isEditing={isEditing}
+          focusOnMount={editFromMenu}
+          onCommit={confirmEdit}
+          onCancel={cancelEdit}
+          onStartEdit={() => startEdit(false)}
         />
-      ) : (
-        <span
-          class={`flex-1 cursor-pointer text-base select-none ${
-            task.completed ? 'text-muted line-through' : ''
-          }`}
-          on={{
-            [longPress]: (e: Event) => {
-              e.preventDefault()
-              startEdit(task.title)
-            },
-          }}
-          title="Long press to edit"
-        >
-          {task.title}
+      </div>
+      <popover.Context>
+        <span mix={[anchorWrapCss, popover.anchor({ placement: "bottom-end" })]}>
+          {/* Menu は内部で popover.Context を持つので、外側 (削除確認) と
+              context が混ざらないよう専用の popover.Context で隔離 */}
+          <popover.Context>
+            <Menu
+              label={<Glyph mix={buttonIconStyle} name="menu" />}
+              menuLabel={`Actions for "${task.title}"`}
+              aria-label="Task actions"
+              mix={onMenuSelect((event) => {
+                switch (event.item.name) {
+                  case "edit":
+                    startEdit(true);
+                    break;
+                  case "delete":
+                    requestDelete();
+                    break;
+                }
+              })}
+            >
+              <MenuItem name="edit">Edit</MenuItem>
+              <MenuItem name="delete">Delete</MenuItem>
+            </Menu>
+          </popover.Context>
         </span>
-      )}
-      <button
-        type="button"
-        class="text-muted hover:border-danger-border hover:bg-danger-soft hover:text-danger cursor-pointer rounded-[9px] border border-transparent px-2 py-1 text-[13px] font-semibold transition active:translate-y-px"
-        on={{ [press]: () => handleDelete(task.id, onDelete) }}
-      >
-        Delete
-      </button>
+
+        <div
+          mix={[
+            popover.surfaceStyle,
+            popover.surface({
+              open: pendingDelete,
+              onHide: cancelDelete,
+            }),
+          ]}
+        >
+          <div mix={popover.contentStyle}>
+            <p mix={confirmTextCss}>「{task.title}」を削除しますか？</p>
+            <div mix={confirmActionsCss}>
+              <Button tone="ghost" mix={on("click", cancelDelete)}>
+                Cancel
+              </Button>
+              <Button
+                tone="danger"
+                startIcon={<Glyph name="trash" />}
+                mix={on("click", () => runDelete(task.id, onDelete))}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      </popover.Context>
     </li>
-  )
+  );
 }

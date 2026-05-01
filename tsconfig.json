@@ -5,12 +5,14 @@
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "target": "ESNext",
+    "types": [],
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "@remix-run/component"
+    "jsxImportSource": "remix/ui"
   },
+  "include": ["src", "vite.config.ts"],
   "exclude": ["dist", "references"]
 }
