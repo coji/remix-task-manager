@@ -90,6 +90,7 @@ function TitleSlot(handle: Handle<TitleSlotProps>) {
   let inputEl: HTMLInputElement | null = null
   let focusGuardUntil = 0
   let currentValue = ''
+  let justCommitted = false
 
   return () => {
     const { task, isEditing, focusOnMount, onCommit, onCancel, onStartEdit } =
@@ -105,6 +106,7 @@ function TitleSlot(handle: Handle<TitleSlotProps>) {
               inputEl = el as HTMLInputElement
               currentValue = task.title
               focusGuardUntil = focusOnMount ? performance.now() + 300 : 0
+              justCommitted = false
               inputEl.value = currentValue
               inputEl.focus()
               inputEl.select()
@@ -114,12 +116,17 @@ function TitleSlot(handle: Handle<TitleSlotProps>) {
             }),
             on('keydown', (e) => {
               if (e.key === 'Enter' && !e.isComposing) {
+                justCommitted = true
                 onCommit(currentValue)
               } else if (e.key === 'Escape') {
                 onCancel()
               }
             }),
             on('blur', () => {
+              if (justCommitted) {
+                justCommitted = false
+                return
+              }
               if (performance.now() < focusGuardUntil) {
                 requestAnimationFrame(() => {
                   if (handle.signal.aborted) return
@@ -205,6 +212,7 @@ export default function TaskItem(handle: Handle<Props>) {
   }
 
   const cancelEdit = () => {
+    if (!isEditing) return
     isEditing = false
     handle.update()
   }
